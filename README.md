@@ -23,6 +23,7 @@ This is a demo, not a client project. Summit Roofing Co. is a made-up company, a
 - **The team is alerted before the lead gets a reply.** The phone call matters most, so if the reply fails, the team already knows about the lead.
 - **A HubSpot problem doesn't lose the lead.** The workflow keeps going, and the alert says "NOT SAVED in HubSpot. Please add this lead by hand."
 - **The emails read from Clean lead, not the step before them.** HubSpot and Gmail return their own data, so the lead's details would be missing otherwise.
+- **The value boxes start right at `{{`.** While building this, I found a hidden tab in front of the email and phone values. `.trim()` didn't remove it, because anything outside the braces is kept as plain text.
 
 ## What was tested
 
