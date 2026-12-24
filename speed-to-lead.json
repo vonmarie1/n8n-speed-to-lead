@@ -1,0 +1,265 @@
+{
+  "id": "speedToLeadDemo1",
+  "name": "Speed-to-Lead Demo – Summit Roofing",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Before you run this\n1. **Save to HubSpot**: add a HubSpot Service Key with contacts read and write.\n2. **Alert team** and **Reply to lead**: pick your Gmail account.\n3. **Alert team**: change `team@example.com` to your own address.\n\nTest with your own email, because the workflow really sends.",
+        "height": 260,
+        "width": 480
+      },
+      "id": "stl-note",
+      "name": "Setup note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Summit Roofing Co. (demo) – Get a free roof quote",
+        "formDescription": "Demo only. Summit Roofing Co. is a made-up company.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Full Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Phone",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Service needed",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Roof repair"
+                  },
+                  {
+                    "option": "Roof replacement"
+                  },
+                  {
+                    "option": "Free inspection"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Zip code"
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "stl-form",
+      "name": "Lead form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "speed-to-lead-demo"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "field-0",
+              "name": "name",
+              "value": "={{ $json[\"Full Name\"].trim().replace(/\\s+/g, \" \") }}",
+              "type": "string"
+            },
+            {
+              "id": "field-1",
+              "name": "first_name",
+              "value": "={{ $json[\"Full Name\"].trim().split(/\\s+/)[0] }}",
+              "type": "string"
+            },
+            {
+              "id": "field-2",
+              "name": "last_name",
+              "value": "={{ $json[\"Full Name\"].trim().split(/\\s+/).slice(1).join(\" \") }}",
+              "type": "string"
+            },
+            {
+              "id": "field-3",
+              "name": "email",
+              "value": "={{ $json[\"Email\"].trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "field-4",
+              "name": "phone",
+              "value": "={{ $json[\"Phone\"].trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "field-5",
+              "name": "service",
+              "value": "={{ $json[\"Service needed\"] }}",
+              "type": "string"
+            },
+            {
+              "id": "field-6",
+              "name": "zip",
+              "value": "={{ ($json[\"Zip code\"] || \"\").trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "field-7",
+              "name": "lead_source",
+              "value": "Facebook Ad (demo)",
+              "type": "string"
+            },
+            {
+              "id": "field-8",
+              "name": "received_at",
+              "value": "={{ $json.submittedAt }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "stl-clean",
+      "name": "Clean lead",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "appToken",
+        "resource": "contact",
+        "operation": "upsert",
+        "email": "={{ $json.email }}",
+        "additionalFields": {
+          "firstName": "={{ $json.first_name }}",
+          "lastName": "={{ $json.last_name }}",
+          "phoneNumber": "={{ $json.phone }}",
+          "postalCode": "={{ $json.zip }}",
+          "lifeCycleStage": "lead",
+          "leadStatus": "NEW"
+        },
+        "options": {}
+      },
+      "id": "stl-hubspot",
+      "name": "Save to HubSpot",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "team@example.com",
+        "subject": "=NEW LEAD: {{ $('Clean lead').item.json.name }} – {{ $('Clean lead').item.json.service }}{{ $('Clean lead').item.json.zip ? ' (' + $('Clean lead').item.json.zip + ')' : '' }} – call within 5 min [demo]",
+        "emailType": "text",
+        "message": "=New lead from {{ $('Clean lead').item.json.lead_source }} – Summit Roofing Co.\n\nName: {{ $('Clean lead').item.json.name }}\nPhone: {{ $('Clean lead').item.json.phone }}\nEmail: {{ $('Clean lead').item.json.email }}\nService: {{ $('Clean lead').item.json.service }}\nZIP: {{ $('Clean lead').item.json.zip || 'not given' }}\nReceived: {{ DateTime.fromISO($('Clean lead').item.json.received_at).setZone('America/Chicago').toFormat('h:mm a, MMM d') }} CT\n\n{{ $json.error ? 'NOT SAVED in HubSpot. Please add this lead by hand.' : 'Saved in HubSpot as a new lead.' }}\nCall within 5 minutes.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "stl-alert",
+      "name": "Alert team",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Clean lead').item.json.email }}",
+        "subject": "=Thanks for reaching out, {{ $('Clean lead').item.json.first_name }} – Summit Roofing Co. (demo)",
+        "emailType": "text",
+        "message": "=Hi {{ $('Clean lead').item.json.first_name }},\n\nThanks for reaching out about your {{ $('Clean lead').item.json.service.toLowerCase() }}. A member of our team will call you at {{ $('Clean lead').item.json.phone }} shortly.\n\nIf there's a better time to reach you, just reply to this email with the time that works best.\n\nThe Summit Roofing team\n\n(This is a demo. Summit Roofing Co. is a made-up company.)",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "stl-reply",
+      "name": "Reply to lead",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Lead form": {
+      "main": [
+        [
+          {
+            "node": "Clean lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean lead": {
+      "main": [
+        [
+          {
+            "node": "Save to HubSpot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to HubSpot": {
+      "main": [
+        [
+          {
+            "node": "Alert team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert team": {
+      "main": [
+        [
+          {
+            "node": "Reply to lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Chicago"
+  },
+  "active": false,
+  "pinData": {}
+}
